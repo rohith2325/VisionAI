@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#101014">
+    <title>VisionAI | Computer Vision Assistant</title>
+
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.22.0/dist/tf.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
+
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            background: #101014;
+            color: #fff;
+            font-family: Arial, sans-serif;
+            min-height: 100vh;
+        }
+
+        header {
+            padding: 20px 7%;
+            background: #191923;
+            border-bottom: 1px solid #292933;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .logo {
+            font-size: 26px;
+            font-weight: bold;
+        }
+
+        .logo span {
+            color: #ff4545;
+        }
+
+        .header-tag {
+            color: #aaa;
+            font-size: 13px;
+        }
+
+        main {
+            max-width: 1150px;
+            margin: 45px auto;
+            padding: 0 20px;
+        }
+
+        .hero {
+            text-align: center;
+            margin-bottom: 35px;
+        }
+
+        .hero h1 {
+            font-size: clamp(30px, 5vw, 45px);
+            margin-bottom: 12px;
+        }
+
+        .hero h1 span {
+            color: #ff4545;
+        }
+
+        .hero p {
+            color: #aaa;
+            line-height: 1.7;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 22px;
+        }
+
+        .panel {
+            background: #191923;
+            border: 1px solid #30303b;
+            border-radius: 15px;
+            padding: 20px;
+        }
+
+        .panel h2 {
+            font-size: 18px;
+            margin-bottom: 18px;
+        }
+
+        .camera-box {
+            position: relative;
+            width: 100%;
+            aspect-ratio: 16 / 9;
+            background: #08080c;
+            border-radius: 10px;
+            overflow: hidden;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            display: none;
+        }
+
+        canvas {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            inset: 0;
+            pointer-events: none;
+        }
+
+        .camera-placeholder {
+            color: #888;
+            text-align: center;
+            padding: 20px;
+            line-height: 1.8;
+        }
+
+        .camera-placeholder .camera-icon {
+            font-size: 45px;
+            display: block;
+        }
+
+        .controls {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+            margin-top: 18px;
+        }
+
+        button {
+            border: none;
+            border-radius: 8px;
+            padding: 12px 19px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: bold;
+        }
+
+        button:disabled {
+            opacity: .45;
+            cursor: not-allowed;
+        }
+
+        .primary {
+            background: #ff4545;
+            color: white;
+        }
+
+        .secondary {
+            background: #30303b;
+            color: white;
+        }
+
+        .status {
+            margin-top: 16px;
+            color: #aaa;
+            font-size: 13px;
+            line-height: 1.6;
+        }
+
+        .status-dot {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            background: #777;
+            border-radius: 50%;
+            margin-right: 7px;
+        }
+
+        .status-dot.active {
+            background: #22c55e;
+        }
+
+        .stat {
+            background: #22222d;
+            padding: 15px;
+            border-radius: 10px;
+            margin-bottom: 13px;
+        }
+
+        .stat small {
+            color: #999;
+            display: block;
+            margin-bottom: 8px;
+        }
+
+        .stat strong {
+            font-size: 25px;
+        }
+
+        .stat strong.red {
+            color: #ff5555;
+        }
+
+        .results {
+            margin-top: 22px;
+        }
+
+        .object-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 9px;
+        }
+
+        .object-tag {
+            background: #30212a;
+            color: #ff7777;
+            border: 1px solid #71343b;
+            padding: 8px 11px;
+            border-radius: 20px;
+            font-size: 12px;
+        }
+
+        .summary {
+            color: #bbb;
+            line-height: 1.7;
+            font-size: 14px;
+            margin-top: 18px;
+        }
+
+        footer {
+            text-align: center;
+            color: #777;
+            padding: 35px 15px;
+            font-size: 13px;
+        }
+
+        @media(max-width: 750px) {
+            header {
+                padding: 18px 5%;
+            }
+
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+
+            main {
+                margin-top: 30px;
+            }
+        }
+    </style>
+</head>
+
+<body>
+
+<header>
+    <div class="logo">VisionAI<span>.</span></div>
+    <div class="header-tag">AI Computer Vision Assistant</div>
+</header>
+
+<main>
+    <section class="hero">
+        <h1>See the world with <span>VisionAI</span></h1>
+        <p>
+            Real-time object detection powered by artificial intelligence.
+            <br>Open your camera and explore computer vision.
+        </p>
+    </section>
+
+    <section class="dashboard">
+
+        <div class="panel">
+            <h2>Live Camera Detection</h2>
+
+            <div class="camera-box">
+                <div class="camera-placeholder" id="placeholder">
+                    <span class="camera-icon">📷</span>
+                    Camera is currently inactive.
+                    <br>Click Start Camera to begin.
+                </div>
+
+                <video id="video" autoplay muted playsinline></video>
+                <canvas id="canvas"></canvas>
+            </div>
+
+            <div class="controls">
+                <button class="primary" id="startBtn">
+                    Start Camera
+                </button>
+
+                <button class="secondary" id="stopBtn" disabled>
+                    Stop Camera
+                </button>
+            </div>
+
+            <div class="status">
+                <span class="status-dot" id="statusDot"></span>
+                <span id="statusText">Waiting to start...</span>
+            </div>
+
+            <div class="summary" id="summary">
+                Your detection results will appear here.
+            </div>
+        </div>
+
+        <div>
+            <div class="panel">
+                <h2>Detection Statistics</h2>
+
+                <div class="stat">
+                    <small>Objects detected</small>
+                    <strong class="red" id="objectCount">0</strong>
+                </div>
+
+                <div class="stat">
+                    <small>Unique object types</small>
+                    <strong id="uniqueCount">0</strong>
+                </div>
+
+                <div class="stat">
+                    <small>Detection speed</small>
+                    <strong id="fps">0</strong>
+                    <small>detections per second (approx.)</small>
+                </div>
+            </div>
+
+            <div class="panel results">
+                <h2>Detected Objects</h2>
+                <div class="object-list" id="objectList">
+                    <span style="color:#888;font-size:13px">
+                        No objects detected yet.
+                    </span>
+                </div>
+            </div>
+        </div>
+
+    </section>
+</main>
+
+<footer>
+    VisionAI | Built with TensorFlow.js and COCO-SSD
+    <br><br>
+    Open-source computer vision project.
+</footer>
+
+<script>
+    const video = document.getElementById("video");
+    const canvas = document.getElementById("canvas");
+    const ctx = canvas.getContext("2d");
+
+    const startBtn = document.getElementById("startBtn");
+    const stopBtn = document.getElementById("stopBtn");
+
+    const placeholder = document.getElementById("placeholder");
+    const statusText = document.getElementById("statusText");
+    const statusDot = document.getElementById("statusDot");
+
+    const objectCount = document.getElementById("objectCount");
+    const uniqueCount = document.getElementById("uniqueCount");
+    const fpsElement = document.getElementById("fps");
+    const objectList = document.getElementById("objectList");
+    const summary = document.getElementById("summary");
+
+    let model = null;
+    let stream = null;
+    let animationId = null;
+    let detecting = false;
+    let busy = false;
+    let lastDetectionTime = 0;
+    let detectionTimes = [];
+
+    async function loadModel() {
+        if (model) return model;
+
+        statusText.textContent = "Loading AI model...";
+
+        await tf.ready();
+
+        model = await cocoSsd.load({
+            base: "lite_mobilenet_v2"
+        });
+
+        return model;
+    }
+
+    async function startCamera() {
+        startBtn.disabled = true;
+
+        try {
+            statusText.textContent = "Requesting camera permission...";
+
+            stream = await navigator.mediaDevices.getUserMedia({
+                video: {
+                    facingMode: "environment"
+                },
+                audio: false
+            });
+
+            video.srcObject = stream;
+
+            await new Promise(resolve => {
+                video.onloadedmetadata = resolve;
+            });
+
+            await video.play();
+
+            canvas.width = video.videoWidth;
+            canvas.height = video.videoHeight;
+
+            await loadModel();
+
+            placeholder.style.display = "none";
+            video.style.display = "block";
+
+            detecting = true;
+            busy = false;
+
+            startBtn.disabled = true;
+            stopBtn.disabled = false;
+
+            statusDot.classList.add("active");
+            statusText.textContent = "Camera active — AI detection running";
+
+            detectObjects();
+
+        } catch (error) {
+            console.error(error);
+
+            stopCamera();
+
+            if (error.name === "NotAllowedError") {
+                statusText.textContent =
+                    "Camera permission denied. Allow camera access and try again.";
+            } else {
+                statusText.textContent =
+                    "Unable to start camera or load model: " + error.message;
+            }
+
+            startBtn.disabled = false;
+        }
+    }
+
+    async function detectObjects() {
+        if (!detecting) return;
+
+        if (busy) {
+            animationId = requestAnimationFrame(detectObjects);
+            return;
+        }
+
+        busy = true;
+
+        try {
+            const now = performance.now();
+
+            if (now - lastDetectionTime >= 250) {
+                lastDetectionTime = now;
+
+                const predictions = await model.detect(video);
+
+                drawDetections(predictions);
+                updateResults(predictions);
+
+                detectionTimes.push(now);
+
+                detectionTimes = detectionTimes.filter(
+                    time => now - time <= 2000
+                );
+
+                fpsElement.textContent =
+                    detectionTimes.length > 1
+                        ? Math.round(detectionTimes.length / 2)
+                        : 0;
+            }
+        } catch (error) {
+            console.error("Detection error:", error);
+            statusText.textContent = "Detection error. Please restart the camera.";
+        } finally {
+            busy = false;
+        }
+
+        if (detecting) {
+            animationId = requestAnimationFrame(detectObjects);
+        }
+    }
+
+    function drawDetections(predictions) {
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        predictions.forEach(prediction => {
+            const [x, y, width, height] = prediction.bbox;
+
+            ctx.strokeStyle = "#ff4545";
+            ctx.lineWidth = Math.max(2, canvas.width / 400);
+            ctx.strokeRect(x, y, width, height);
+
+            const label =
+                prediction.class + " " +
+                Math.round(prediction.score * 100) + "%";
+
+            ctx.font = "bold 15px Arial";
+
+            const textWidth = ctx.measureText(label).width;
+
+            ctx.fillStyle = "#ff4545";
+            ctx.fillRect(
+                x,
+                Math.max(0, y - 25),
+                textWidth + 12,
+                24
+            );
+
+            ctx.fillStyle = "#ffffff";
+            ctx.fillText(
+                label,
+                x + 6,
+                Math.max(17, y - 8)
+            );
+        });
+    }
+
+    function updateResults(predictions) {
+        const labels = [...new Set(
+            predictions.map(item => item.class)
+        )];
+
+        objectCount.textContent = predictions.length;
+        uniqueCount.textContent = labels.length;
+
+        objectList.innerHTML = "";
+
+        if (labels.length === 0) {
+            objectList.innerHTML =
+                '<span style="color:#888;font-size:13px">No objects detected.</span>';
+
+            summary.textContent =
+                "No recognizable objects are currently visible.";
+
+            return;
+        }
+
+        labels.forEach(label => {
+            const tag = document.createElement("span");
+            tag.className = "object-tag";
+            tag.textContent = label;
+            objectList.appendChild(tag);
+        });
+
+        summary.textContent =
+            "VisionAI currently detects: " +
+            labels.join(", ") +
+            ". Showing " + predictions.length +
+            " object detection result(s).";
+    }
+
+    function stopCamera() {
+        detecting = false;
+
+        if (animationId) {
+            cancelAnimationFrame(animationId);
+            animationId = null;
+        }
+
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+            stream = null;
+        }
+
+        video.srcObject = null;
+        video.style.display = "none";
+
+        placeholder.style.display = "block";
+
+        ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+        objectCount.textContent = "0";
+        uniqueCount.textContent = "0";
+        fpsElement.textContent = "0";
+
+        objectList.innerHTML =
+            '<span style="color:#888;font-size:13px">No objects detected yet.</span>';
+
+        summary.textContent =
+            "Your detection results will appear here.";
+
+        detectionTimes = [];
+        busy = false;
+
+        statusDot.classList.remove("active");
+        statusText.textContent = "Camera stopped.";
+
+        startBtn.disabled = false;
+        stopBtn.disabled = true;
+    }
+
+    startBtn.addEventListener("click", startCamera);
+    stopBtn.addEventListener("click", stopCamera);
+
+    window.addEventListener("beforeunload", () => {
+        if (stream) {
+            stream.getTracks().forEach(track => track.stop());
+        }
+    });
+</script>
+
+</body>
+</html>
