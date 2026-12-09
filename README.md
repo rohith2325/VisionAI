@@ -1,101 +1,121 @@
-VisionAI
+# VisionAI
 
-A real-time computer vision project that uses a webcam and AI to describe what is happening in front of the camera.
+A real-time computer vision assistant built with Python, OpenCV, YOLO and BLIP.
 
-I built this project using Python, OpenCV, PyTorch and the BLIP image captioning model. It captures webcam frames, sends selected frames to the model and displays the generated descriptions on the screen.
+VisionAI uses your webcam to identify common objects and generate descriptions of what the camera sees. It combines object detection with image captioning to provide a better understanding of the scene.
 
-What it does
+## Features
 
-- Reads live video from a webcam.
-- Generates descriptions of what the camera sees.
-- Shows objects and actions mentioned in the descriptions.
-- Displays the current FPS.
-- Processes frames in a separate thread to keep webcam capture responsive.
-- Supports both CPU and CUDA-enabled GPUs.
-- Uses caption smoothing to reduce frequent changes in descriptions.
+- Live webcam capture
+- Real-time object detection using YOLO11n
+- Object bounding boxes and confidence scores
+- Image captioning using BLIP
+- Basic object and action extraction from captions
+- FPS monitoring
+- CPU support
+- Automated tests
 
-Built with
+## Technologies
 
 - Python
 - OpenCV
 - PyTorch
+- Ultralytics YOLO
 - Hugging Face Transformers
-- BLIP
-- Pillow
+- BLIP image captioning
 
-Getting started
+## Project Structure
 
-You'll need Python 3.10 or newer and a working webcam.
+```text
+VisionAI/
+├── camera/
+│   ├── __init__.py
+│   └── webcam.py
+├── tests/
+│   ├── __init__.py
+│   ├── test_inference.py
+│   └── test_object_detector.py
+├── utils/
+│   ├── __init__.py
+│   ├── config.py
+│   └── fps.py
+├── vision/
+│   ├── __init__.py
+│   ├── inference.py
+│   ├── model.py
+│   └── object_detector.py
+├── .gitignore
+├── LICENSE
+├── main.py
+├── pyproject.toml
+└── requirements.txt
+```
 
-1. Clone the repository
+## Requirements
 
-git clone https://github.com/rohith2325/VisionAI.git
-cd VisionAI
+- Python 3.10 or newer
+- A webcam
+- Internet connection for the initial model downloads
+- At least 8 GB RAM recommended
 
-2. Create a virtual environment
+## Installation
 
+Clone the repository:
+
+```bash
+git clone https://github.com/YOUR_USERNAME/visionai.git
+cd visionai
+```
+
+Create a virtual environment:
+
+```bash
 python -m venv .venv
+```
 
-3. Activate it
+Activate it on Windows:
 
-For Windows PowerShell:
+```powershell
+.venv\Scripts\activate
+```
 
-.\.venv\Scripts\Activate.ps1
+Install dependencies:
 
-4. Install the required packages
-
+```bash
 pip install -r requirements.txt
+```
 
-5. Start the application
+## Run VisionAI
 
+```bash
 python main.py
+```
 
-The first run downloads the BLIP model, so it may take some time depending on your internet connection.
+Press `Q` or `ESC` to close the camera window.
 
-Press "Q" or "ESC" to close the application.
+## Run Tests
 
-How it works
+```bash
+python -m unittest discover -s tests -v
+```
 
-OpenCV continuously captures frames from the webcam. A background worker picks frames at a configured interval and passes them to the BLIP model.
+## Current Limitations
 
-The model generates a description of each selected frame. The application then extracts a few object and action keywords from that description and displays everything over the live video.
+- YOLO11n uses the COCO dataset and supports a fixed set of object categories.
+- Small or partially hidden objects may be difficult to recognize.
+- Objects outside the model's training categories may be misclassified.
+- Detection speed depends on your computer's hardware.
+- BLIP captions are generated independently and may not always agree with YOLO detections.
 
-The object and action labels currently use keyword matching. They are not produced by a separate object detection or action recognition model.
+## License
 
-Configuration
+This project retains the original MIT license and attribution notices from the source project. See the `LICENSE` file for details.
 
-You can change some settings using environment variables.
+## Acknowledgements
 
-Variable| Default
-APP_CAMERA_INDEX| 0
-APP_FRAME_WIDTH| 1280
-APP_FRAME_HEIGHT| 720
-APP_SAMPLE_INTERVAL| 750
-APP_DEVICE| auto
-APP_MAX_CAPTION_TOKENS| 60
+VisionAI builds on open-source work from the original project and uses:
 
-For example, to use the CPU:
-
-$env:APP_DEVICE="cpu"
-python main.py
-
-Current limitations
-
-- Caption generation can be slow on some computers.
-- The application needs webcam access.
-- Object and action extraction is based on caption keywords.
-- Results depend on image quality and lighting.
-
-What's next
-
-Some improvements I would like to work on:
-
-- Actual object detection.
-- Better action recognition.
-- Image upload and analysis.
-- Voice output for generated descriptions.
-- A graphical interface instead of only an OpenCV window.
-
-License
-
-This project retains the original MIT License and copyright notice. See the "LICENSE" file and "ORIGINAL_PROJECT_ATTRIBUTION.md" for details.
+- Ultralytics YOLO
+- Hugging Face Transformers
+- OpenCV
+- PyTorch

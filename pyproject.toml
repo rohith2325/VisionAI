@@ -1,0 +1,10 @@
+[project]
+name = "visionai"
+version = "1.0.0"
+description = "A real-time computer vision assistant using YOLO, BLIP and OpenCV."
+requires-python = ">=3.10"
+license = { file = "LICENSE" }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+python_files = ["test_*.py"]
